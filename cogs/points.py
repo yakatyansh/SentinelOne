@@ -1,3 +1,4 @@
+import asyncio
 import discord
 from discord.ext import commands
 from utils import db
@@ -279,15 +280,26 @@ class Points(commands.Cog):
         
         medals = { 1: "💩", 2: "🤡", 3: "🤓" }
         
-        # Only include members still in guild; skip users who left
+        # Only include members still in guild; skip users who left.
+        # Without the Server Members intent, guild.get_member() only knows a few
+        # cached members, so ask Discord which of these users are still here
+        # (one request, up to 100 IDs; this doesn't need the intent).
+        candidate_ids = [u['user_id'] for u in users[:100]]
+        try:
+            found = await ctx.guild.query_members(user_ids=candidate_ids, limit=100, cache=False)
+        except asyncio.TimeoutError:
+            await ctx.send("❌ Couldn't load the leaderboard right now. Please try again.")
+            return
+        still_here = {m.id: m for m in found}
+
         displayed = 0
         max_display = 10
 
-        for user in users:
+        for user in users[:100]:
             if displayed >= max_display:
                 break
 
-            member = ctx.guild.get_member(user['user_id'])
+            member = still_here.get(user['user_id'])
             if not member:
                 continue
 
