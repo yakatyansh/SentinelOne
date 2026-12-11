@@ -7,7 +7,7 @@ A custom-built moderation and utility bot tailored for the **Markaroni YouTube C
 ## ✨ Features
 
 * 🔨 **Message Reporting System**
-  Right-click a message → **Apps** → **Report message**, type a reason, and the report (with the message text and a link) goes to the moderator log channel. Reacting with 🆘 still works, but those reports only include a link to the message.
+  Right-click a message → **Apps** → **Report message**, type a reason, and the report (with the message text and a link) goes to the moderator log channel.
 
 * ⚡ **Slash Commands**
   `/punish`, `/release`, `/sybau`, `/points`, `/clearpoints`, `/deduct`, `/leaderboard`, `/senti`, `/roast`, `/roastlist`. Moderator commands only show up for members with Manage Messages. Every command also works by mentioning the bot, e.g. `@SentinelOne points @user`.
@@ -75,14 +75,12 @@ python main.py
    * The reason
    * The channel and a link to the message
 
-The older 🆘 reaction and "reply + @SentinelOne" reports still work: the bot asks for the reason by DM. Without the Message Content intent it can't see the reported message's text, so those reports carry the link only.
-
 ---
 
 ## 📌 Notes
 
 * Slash commands are registered with Discord every time the bot starts.
-* The 🆘 report flow needs DMs from the bot; the **Report message** command doesn't.
+* Reporting doesn't need DMs: the reason is typed into a form in the server.
 
 ---
 
