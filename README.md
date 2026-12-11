@@ -83,6 +83,12 @@ python main.py
 
 ---
 
+## 🔒 Privacy
+
+See [PRIVACY.md](PRIVACY.md) for what data the bot stores, how long it's kept, and how to ask for it to be deleted.
+
+---
+
 ## 💬 Contribution
 
 PRs and suggestions are welcome! This bot is a WIP and designed specifically for **Markaroni's community** but feel free to adapt and extend it.
