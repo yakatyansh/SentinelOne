@@ -1,5 +1,7 @@
 import discord
+from discord import app_commands
 from discord.ext import commands
+from typing import Optional
 import random
 
 class Roast(commands.Cog):
@@ -122,15 +124,18 @@ class Roast(commands.Cog):
             ],
         }
 
-    @commands.command(name="roast")
+    @commands.hybrid_command(name="roast", description="Roast a football club")
+    @commands.guild_only()
     @commands.has_permissions(manage_messages=True)
-    async def roast_club(self, ctx, *, club_name: str = None):
-        """Roast a football club! Usage: !roast [club name]"""
+    @app_commands.default_permissions(manage_messages=True)
+    @app_commands.describe(club_name="Club to roast (leave empty to see the list)")
+    async def roast_club(self, ctx, *, club_name: Optional[str] = None):
+        """Roast a football club! Usage: /roast [club name]"""
         
         if not club_name:
             embed = discord.Embed(
                 title="⚽ Football Club Roaster",
-                description="Usage: `!roast [club name]`\n\nSupported clubs: Manchester United, Manchester City, Liverpool, Arsenal, Chelsea, Tottenham, Real Madrid, Barcelona, PSG, Juventus, Newcastle, Aston Villa, Brighton, Everton, West Ham, Crystal Palace, Luton, and more!",
+                description="Usage: `/roast [club name]`\n\nSupported clubs: Manchester United, Manchester City, Liverpool, Arsenal, Chelsea, Tottenham, Real Madrid, Barcelona, PSG, Juventus, Newcastle, Aston Villa, Brighton, Everton, West Ham, Crystal Palace, Luton, and more!",
                 color=discord.Color.orange()
             )
             await ctx.send(embed=embed)
@@ -160,7 +165,17 @@ class Roast(commands.Cog):
         
         await ctx.send(embed=embed)
 
-    @commands.command(name="roastlist")
+    @roast_club.autocomplete("club_name")
+    async def club_autocomplete(self, interaction: discord.Interaction, current: str):
+        current = current.lower()
+        return [
+            app_commands.Choice(name=club.title(), value=club)
+            for club in sorted(self.roasts)
+            if current in club
+        ][:25]
+
+    @commands.hybrid_command(name="roastlist", description="List the clubs the bot can roast")
+    @commands.guild_only()
     async def roast_list(self, ctx):
         """Show all available clubs to roast"""
         clubs = sorted(set(c.replace(" fc", "").title() for c in self.roasts.keys()))
@@ -170,7 +185,7 @@ class Roast(commands.Cog):
             description="\n".join(clubs),
             color=discord.Color.orange()
         )
-        embed.set_footer(text=f"Use !roast [club name] to roast a club!")
+        embed.set_footer(text=f"Use /roast [club name] to roast a club!")
         
         await ctx.send(embed=embed)
 

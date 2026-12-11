@@ -1,26 +1,61 @@
 import asyncio
 import discord
+from discord import app_commands
 from discord.ext import commands
 from utils import db
 from utils.mutepoint import MutePointSystem, OffenseLevel
 from datetime import datetime, timedelta
 
+
+class ConfirmView(discord.ui.View):
+    """Confirm / Cancel buttons that only the moderator who ran the command can press."""
+
+    def __init__(self, author_id: int):
+        super().__init__(timeout=30)
+        self.author_id = author_id
+        self.confirmed = None  # None = timed out
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if interaction.user.id != self.author_id:
+            await interaction.response.send_message(
+                "Only the moderator who ran this command can answer.", ephemeral=True
+            )
+            return False
+        return True
+
+    async def _finish(self, interaction: discord.Interaction, confirmed: bool):
+        self.confirmed = confirmed
+        await interaction.response.edit_message(view=None)
+        self.stop()
+
+    @discord.ui.button(label="Confirm", style=discord.ButtonStyle.danger)
+    async def confirm(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._finish(interaction, True)
+
+    @discord.ui.button(label="Cancel", style=discord.ButtonStyle.secondary)
+    async def cancel(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._finish(interaction, False)
+
+
 class Points(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
 
-    @commands.command(name="points")
+    @commands.hybrid_command(name="points", description="Show a member's warnings and mute points")
+    @commands.guild_only()
+    @app_commands.describe(member="Member to look up")
     async def points(self, ctx, member: discord.Member):
         """Get detailed points and warnings information for a member"""
+        await ctx.defer()
         # Check for expired points first
         total_points = await db.check_expired_points(ctx.guild.id, member.id)
         user_info = await db.get_user_info(ctx.guild.id, member.id)
         warnings = await db.get_warning_count(ctx.guild.id, member.id)
-        
+
         embed = discord.Embed(
             title=f"Points Info for {member.display_name}",
             color=discord.Color.blue(),
-            timestamp=ctx.message.created_at
+            timestamp=discord.utils.utcnow()
         )
 
         # Add warnings information with next action
@@ -112,36 +147,42 @@ class Points(commands.Cog):
             return f"Next threshold: **{next_threshold} MP** ({thresholds[next_threshold]})"
         return "Maximum threshold reached"
 
-    @commands.command(name="clearpoints")
+    @commands.hybrid_command(name="clearpoints", description="Clear all of a member's warnings and mute points")
+    @commands.guild_only()
     @commands.has_permissions(manage_messages=True)
+    @app_commands.default_permissions(manage_messages=True)
+    @app_commands.describe(member="Member whose record to clear")
     async def clearpoints(self, ctx, member: discord.Member):
         """Clear all points and warnings for a member"""
+        view = ConfirmView(ctx.author.id)
         confirm_msg = await ctx.send(
-            f"⚠️ Are you sure you want to clear all points and warnings for {member.mention}?\n"
-            "React with ✅ to confirm."
+            f"⚠️ Are you sure you want to clear all points and warnings for {member.mention}?",
+            view=view,
         )
-        await confirm_msg.add_reaction("✅")
+        await view.wait()
+
+        if view.confirmed is None:
+            try:
+                await confirm_msg.edit(view=None)
+            except discord.HTTPException:
+                pass
+            await ctx.send("❌ Command timed out. No changes were made.")
+            return
+        if not view.confirmed:
+            await ctx.send("Cancelled. No changes were made.")
+            return
 
         try:
-            def check(reaction, user):
-                return (user == ctx.author and 
-                       str(reaction.emoji) == "✅" and 
-                       reaction.message.id == confirm_msg.id)
-
-            await self.bot.wait_for('reaction_add', timeout=30.0, check=check)
-            
-            # Fix: Add await to database operations
             await db.clear_points(ctx.guild.id, member.id)
             await db.clear_warnings(ctx.guild.id, member.id)
             await ctx.send(f"✅ All points and warnings cleared for {member.mention}")
-
-        except TimeoutError:
-            await ctx.send("❌ Command timed out. No changes were made.")
         except Exception as e:
             await ctx.send(f"❌ Error clearing points: {str(e)}")
 
-    @commands.command(name="senti")
+    @commands.hybrid_command(name="senti", description="Show SentinelOne's commands and the mute point rules")
+    @commands.guild_only()
     @commands.has_permissions(manage_messages=True)
+    @app_commands.default_permissions(manage_messages=True)
     async def help(self, ctx):
         """Display help information for the points system"""
         embed = discord.Embed(
@@ -152,12 +193,12 @@ class Points(commands.Cog):
 
         # Update command sections with new durations
         mod_commands = [
-            ("!punish @user advisory", "Warning system (3 warnings = 1 MP)"),
-            ("!punish @user notice", "1 MP → 15min mute"),
-            ("!punish @user warning", "2 MP → 40min mute"),
-            ("!punish @user penalty", "3 MP → 2hr mute"),
-            ("!punish @user suspension", "4 MP → 6hr mute"),
-            ("!punish @user expulsion", "5 MP → 24hr mute")
+            ("/punish @user advisory", "Warning system (3 warnings = 1 MP)"),
+            ("/punish @user notice", "1 MP → 15min mute"),
+            ("/punish @user warning", "2 MP → 40min mute"),
+            ("/punish @user penalty", "3 MP → 2hr mute"),
+            ("/punish @user suspension", "4 MP → 6hr mute"),
+            ("/punish @user expulsion", "5 MP → 24hr mute")
         ]
 
         warning_info = [
@@ -179,11 +220,11 @@ class Points(commands.Cog):
         )
 
         utility_commands = [
-            ("!points @user", "Check warnings and MP"),
-            ("!clearpoints @user", "Clear all warnings and MP"),
-            ("!release @user", "Remove active mute"),
-            ("!sybau @user <duration> [reason]", "Temporarily mute without MP"),
-            ("Report", "React 🆘 to report message")
+            ("/points @user", "Check warnings and MP"),
+            ("/clearpoints @user", "Clear all warnings and MP"),
+            ("/release @user", "Remove active mute"),
+            ("/sybau @user <duration> [reason]", "Temporarily mute without MP"),
+            ("Report", "Right-click a message → Apps → Report message")
         ]
 
         embed.add_field(
@@ -205,7 +246,13 @@ class Points(commands.Cog):
 
         embed.add_field(
             name="🔽 Point Deduction",
-            value="`!deduct @user points` • Deduct MP from user's total",
+            value="`/deduct @user points` • Deduct MP from user's total",
+            inline=False
+        )
+
+        embed.add_field(
+            name="ℹ️ Without slash commands",
+            value="Every command also works by mentioning the bot, e.g. `@SentinelOne points @user`.",
             inline=False
         )
 
@@ -213,10 +260,14 @@ class Points(commands.Cog):
 
         await ctx.send(embed=embed)
 
-    @commands.command(name="deduct")
+    @commands.hybrid_command(name="deduct", description="Remove mute points from a member")
+    @commands.guild_only()
     @commands.has_permissions(manage_messages=True)
+    @app_commands.default_permissions(manage_messages=True)
+    @app_commands.describe(member="Member to deduct points from", points="How many mute points to remove")
     async def deduct(self, ctx, member: discord.Member, points: int):
         """Deduct mute points from a user"""
+        await ctx.defer()
         try:
             if points <= 0:
                 await ctx.send("❌ Points to deduct must be a positive integer.")
@@ -236,7 +287,7 @@ class Points(commands.Cog):
             embed = discord.Embed(
                 title="✅ Points Deducted",
                 color=discord.Color.green(),
-                timestamp=ctx.message.created_at
+                timestamp=discord.utils.utcnow()
             )
             embed.add_field(name="User", value=member.mention, inline=True)
             embed.add_field(name="Deducted", value=f"{points_actually_deducted} MP", inline=True)
@@ -257,10 +308,12 @@ class Points(commands.Cog):
             await ctx.send(f"❌ An unexpected error occurred. Please check the logs.")
             print(f"Error in !deduct command: {e}") 
 
-    @commands.command(name="leaderboard")
+    @commands.hybrid_command(name="leaderboard", description="Members with the most mute points in the last 20 days")
+    @commands.guild_only()
     async def leaderboard(self, ctx):
         """Display the points leaderboard for the server based on recent activity"""
-        users = await db.get_leaderboard_users(ctx.guild.id) 
+        await ctx.defer()
+        users = await db.get_leaderboard_users(ctx.guild.id)
 
         if not users:
             await ctx.send("The server is clean. No recent infractions found.")
@@ -270,8 +323,8 @@ class Points(commands.Cog):
         embed = discord.Embed(
             title="WALL OF SHAME",
             description="A list of members most familiar with the rulebook, page by page.\n*This board tracks infractions from the last 20 days.*",
-            color=0x2f3136, 
-            timestamp=ctx.message.created_at
+            color=0x2f3136,
+            timestamp=discord.utils.utcnow()
         )
         
         embed.set_thumbnail(url="https://i.pinimg.com/474x/6f/46/01/6f46018cba280f9d00176726fec6585e.jpg")
