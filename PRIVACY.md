@@ -9,7 +9,7 @@ Questions or requests: **[CONTACT EMAIL]**
 ## Summary
 
 - The bot stores moderation records only: who was warned or punished, when, why, by which moderator, and the mute points that adds up to.
-- The bot doesn't use any of Discord's privileged intents, so it can't read ordinary messages. It only sees the text of messages that are reported with **Report message**, messages that mention the bot, and DMs sent to it. It does not save message text to its database.
+- The bot doesn't use any of Discord's privileged intents, so it can't read ordinary messages. It only sees the text of messages that are reported with **Report message** and messages that mention the bot. It does not save message text to its database.
 - We don't sell data, use it for advertising, or share it beyond the services needed to run the bot.
 
 ## What the bot stores
@@ -27,15 +27,14 @@ The bot does not store usernames, avatars, message text, or anything about membe
 
 ## What the bot reads but doesn't store
 
-- **Message text, in three cases only.** The bot doesn't use the Message Content intent, so Discord only shows it the text of:
+- **Message text, in two cases only.** The bot doesn't use the Message Content intent, so Discord only shows it the text of:
   - a message someone reports with **Report message** (right-click → Apps);
-  - a message that mentions the bot, such as `@SentinelOne points @user`;
-  - a DM sent to the bot, such as a report reason.
+  - a message that mentions the bot, such as `@SentinelOne points @user`.
 
-  When a message is reported, its text, the reporter's reason and a link to it are posted in a private moderator log channel in the server. Reports made with a 🆘 reaction, or by replying and mentioning the bot, include only the link, because the bot can't see that message's text. None of this is saved in the bot's database.
+  When a message is reported, its text, the reporter's reason (typed into a form) and a link to it are posted in a private moderator log channel in the server. None of this is saved in the bot's database.
 - **Member details**: user IDs, display names, roles and permissions, which Discord sends with each command. The bot uses them to check who may run moderator commands and to apply timeouts and roles.
-- **Reactions and buttons**: 🆘 for reports, ✅ and ❌ for ban votes, and Confirm/Cancel buttons for clearing a member's points.
-- **Direct messages**: the bot DMs members when they are punished, released, or have points deducted, and reads the reporter's reply when a report is started with 🆘.
+- **Reactions and buttons**: ✅ and ❌ votes on ban votes, and Confirm/Cancel buttons for clearing a member's points.
+- **Direct messages**: the bot DMs members when they are punished, released, or have points deducted. It doesn't receive DMs sent to it.
 
 ## Who can see the data
 

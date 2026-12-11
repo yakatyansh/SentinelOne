@@ -15,9 +15,11 @@ keep_alive()  # start flask thread
 
 # No privileged intents. Commands are slash commands (Discord parses the
 # arguments), reports use the "Report message" right-click command (Discord
-# sends the reported message with it), and members come from the command or
-# event payloads. Reactions and guilds are part of Intents.default().
+# sends the reported message with it), and members come from the command
+# payloads.
 intents = discord.Intents.default()
+# Nothing reads DMs sent to the bot, so don't receive them at all.
+intents.dm_messages = False
 
 # Commands also work as "@SentinelOne punish ...": Discord shows a bot the text
 # of messages that mention it, even without the Message Content intent.
