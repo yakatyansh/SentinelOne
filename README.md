@@ -7,13 +7,16 @@ A custom-built moderation and utility bot tailored for the **Markaroni YouTube C
 ## ✨ Features
 
 * 🔨 **Message Reporting System**
-  Members can react to messages with a 🚨 to report them. The bot will ask for a reason via DM and forward the report to a designated log channel.
+  Right-click a message → **Apps** → **Report message**, type a reason, and the report (with the message text and a link) goes to the moderator log channel. Reacting with 🆘 still works, but those reports only include a link to the message.
 
-* 📩 **Interactive DM Prompting**
-  Once a message is reported, the bot sends a DM asking for the reason. On response, it automatically logs the report.
+* ⚡ **Slash Commands**
+  `/punish`, `/release`, `/sybau`, `/points`, `/clearpoints`, `/deduct`, `/leaderboard`, `/senti`, `/roast`, `/roastlist`. Moderator commands only show up for members with Manage Messages. Every command also works by mentioning the bot, e.g. `@SentinelOne points @user`.
 
-* 🧹 **Moderation Tools (WIP)**
-  Commands to timeout, kick, or ban users (final moderation hooks can be added based on server role setup).
+* 🧹 **Mute Point System**
+  Advisory warnings, mute points with escalating timeouts, a ban vote at 15 MP, and points that expire after 20 days.
+
+* 🔐 **No Privileged Intents**
+  The bot doesn't need Message Content, Server Members or Presence, so there is nothing to apply for in the Developer Portal.
 
 * 🛡️ **Secure and Role-Sensitive**
   Designed to only allow authorized users (like moderators) to perform sensitive actions.
@@ -62,24 +65,24 @@ python main.py
 
 ## 🧠 How It Works (Report Flow)
 
-1. A user reacts with 🚨 on any message.
-2. The bot sends a DM: “You reacted on this message in \[Server]. Give the reason.”
-3. The user replies with a reason.
-4. The bot logs:
+1. A member right-clicks a message (long-press on mobile) → **Apps** → **Report message**.
+2. A form asks for the reason.
+3. The bot posts in the log channel:
 
    * Who reported
    * Whom they reported
-   * Original message content
+   * The message text
    * The reason
-   * In which channel the message was sent
+   * The channel and a link to the message
+
+The older 🆘 reaction and "reply + @SentinelOne" reports still work: the bot asks for the reason by DM. Without the Message Content intent it can't see the reported message's text, so those reports carry the link only.
 
 ---
 
 ## 📌 Notes
 
-* Make sure the bot has permission to send DMs to users.
-* If DMs are blocked by the user or server settings, the bot won’t be able to collect a reason.
-* The message reply issue may occur due to missing `message_reference` handling or bot permissions. Check those if bugs persist.
+* Slash commands are registered with Discord every time the bot starts.
+* The 🆘 report flow needs DMs from the bot; the **Report message** command doesn't.
 
 ---
 

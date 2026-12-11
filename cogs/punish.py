@@ -2,6 +2,7 @@ from datetime import datetime, timedelta
 from asyncio import sleep
 import asyncio
 import discord
+from discord import app_commands
 from discord.ext import commands
 from utils import db
 from utils.mutepoint import MutePointSystem
@@ -121,10 +122,16 @@ class Punishments(commands.Cog):
     def get_punish_role(self, guild: discord.Guild):
             return guild.get_role(ROLE_ON_PUNISH_ID)
 
-    @commands.command()
+    @commands.hybrid_command(name="punish", description="Punish a member and add mute points")
+    @commands.guild_only()
     @commands.has_permissions(manage_messages=True)
-    async def punish(self, ctx, member: discord.Member, *, reason):
+    @app_commands.default_permissions(manage_messages=True)
+    @app_commands.describe(member="Member to punish", reason="advisory, notice, warning, penalty, suspension or expulsion")
+    async def punish(self, ctx, member: discord.Member, *, reason: str):
         """Punish a user based on the offense reason."""
+        # Database work can take longer than the 3 seconds Discord allows
+        # before the first reply to a slash command.
+        await ctx.defer()
         # wrap whole command in try/except so a crash never leaves the mod
         # waiting in silence
         try:
@@ -249,10 +256,23 @@ class Punishments(commands.Cog):
             print(f"[ERROR] punish command crashed for guild {ctx.guild.id} user {member.id}: {e}")
             await ctx.send("❌ An internal error occurred while processing the punishment.")
 
-    @commands.command(name="release")
+    @punish.autocomplete("reason")
+    async def punish_reason_autocomplete(self, interaction: discord.Interaction, current: str):
+        current = current.lower()
+        return [
+            app_commands.Choice(name=r, value=r)
+            for r in MutePointSystem.POINTS
+            if current in r
+        ]
+
+    @commands.hybrid_command(name="release", description="Lift a member's mute and remove punishment roles")
+    @commands.guild_only()
     @commands.has_permissions(manage_messages=True)
+    @app_commands.default_permissions(manage_messages=True)
+    @app_commands.describe(member="Member to release")
     async def release(self, ctx, member: discord.Member):
         """Release a user from timeout and remove the 'Yellow Card' role and long-mute role if present."""
+        await ctx.defer()
         yellow_card_role = discord.utils.get(ctx.guild.roles, name="ﾒ YELLOW CARD ᵎᎎ")
         long_muted_role = discord.utils.get(ctx.guild.roles, name="Muted (Long)")
         punish_role = ctx.guild.get_role(ROLE_ON_PUNISH_ID)
@@ -375,12 +395,20 @@ class Punishments(commands.Cog):
         except Exception as e:
             print(f"[ERROR] long mute scheduler failed: {e}")
 
-    @commands.command(name="sybau")
+    @commands.hybrid_command(name="sybau", description="Mute a member for a set time without adding mute points")
+    @commands.guild_only()
     @commands.has_permissions(manage_messages=True)
+    @app_commands.default_permissions(manage_messages=True)
+    @app_commands.describe(
+        member="Member to mute",
+        duration="How long, e.g. 45m, 2h30m, 1d or 1:30 (hh:mm)",
+        reason="Reason shown in the log",
+    )
     async def mute(self, ctx, member: discord.Member, duration: str, *, reason: str = "Muted by staff"):
         """Temporarily mute a member. Examples: 1d, 2h30m, 45m, 90s, 1:30 (hh:mm).
         Uses Discord timeout for <=28 days; for longer durations assigns a 'Muted (Long)' role.
         """
+        await ctx.defer()
         if member.id == ctx.author.id:
             await ctx.send("❌ You cannot mute yourself.")
             return
