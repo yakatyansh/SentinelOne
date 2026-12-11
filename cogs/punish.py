@@ -83,11 +83,25 @@ class Punishments(commands.Cog):
         except Exception as e:
             print(f"[ERROR] ban vote failed for guild {ctx.guild.id} user {member.id}: {e}")
 
+    async def _current_member(self, guild: discord.Guild, user_id: int):
+        """Fresh copy of a member, or None if they left. Without the Server Members
+        intent the member cache is mostly empty, so fall back to asking Discord."""
+        member = guild.get_member(user_id)
+        if member:
+            return member
+        try:
+            return await guild.fetch_member(user_id)
+        except discord.NotFound:
+            return None
+        except discord.HTTPException as e:
+            print(f"[ERROR] could not fetch member {user_id} in guild {guild.id}: {e}")
+            return None
+
     async def remove_yellow_card_after_timeout(self, member: discord.Member, duration: int):
-            
+
             await sleep(duration)
             guild = member.guild
-            member = guild.get_member(member.id)
+            member = await self._current_member(guild, member.id)
             if not member:
                 return
 
@@ -98,7 +112,7 @@ class Punishments(commands.Cog):
     async def remove_role_after_timeout(self, member: discord.Member, role: discord.Role, duration: int):
             await sleep(duration)
             guild = member.guild
-            member = guild.get_member(member.id)
+            member = await self._current_member(guild, member.id)
             if not member or not role:
                 return
             if role in member.roles:
@@ -345,7 +359,7 @@ class Punishments(commands.Cog):
             guild = self.bot.get_guild(guild_id)
             if not guild:
                 return
-            member = guild.get_member(user_id)
+            member = await self._current_member(guild, user_id)
             role = guild.get_role(role_id)
             if member and role and role in member.roles:
                 try:

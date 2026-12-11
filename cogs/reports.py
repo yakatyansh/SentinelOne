@@ -2,14 +2,6 @@ import discord
 from discord.ext import commands
 import asyncio
 
-intents = discord.Intents.default()
-intents.message_content = True
-intents.reactions = True
-intents.guilds = True
-intents.members = True
-
-bot = commands.Bot(command_prefix="!", intents=intents)
-
 class ReportSystem(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
@@ -131,8 +123,9 @@ class ReportSystem(commands.Cog):
             print("[DEBUG] Guild not found.")
             return
 
-        # Get user who reacted
-        user = guild.get_member(payload.user_id)
+        # Get user who reacted. Discord sends the member with the reaction event,
+        # so this works without the Server Members intent (get_member wouldn't).
+        user = payload.member
         if not user or user.bot:
             print(f"[DEBUG] User is bot or not found. User: {user}")
             return

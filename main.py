@@ -13,10 +13,13 @@ if not TOKEN:
 
 keep_alive()  # start flask thread
 
+# Message Content is the only privileged intent the bot needs: prefix commands
+# (!punish, !points, ...) and the report system both read message text.
+# Reactions and guilds are already part of Intents.default().
+# Server Members is not needed: members come from mentions, the reaction event
+# payload, or a direct lookup by ID, none of which require it.
 intents = discord.Intents.default()
 intents.message_content = True
-intents.members = True
-intents.reactions = True
 
 bot = commands.Bot(command_prefix='!', intents=intents)
 
