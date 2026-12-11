@@ -9,7 +9,7 @@ Questions or requests: **[CONTACT EMAIL]**
 ## Summary
 
 - The bot stores moderation records only: who was warned or punished, when, why, by which moderator, and the mute points that adds up to.
-- The bot reads message text to run `!` commands and to handle message reports. It does not save message text to its database.
+- The bot doesn't use any of Discord's privileged intents, so it can't read ordinary messages. It only sees the text of messages that are reported with **Report message** and messages that mention the bot. It does not save message text to its database.
 - We don't sell data, use it for advertising, or share it beyond the services needed to run the bot.
 
 ## What the bot stores
@@ -27,28 +27,32 @@ The bot does not store usernames, avatars, message text, or anything about membe
 
 ## What the bot reads but doesn't store
 
-- **Message content** (Discord's Message Content intent). The bot reads messages to recognise commands that start with `!`. When someone reports a message, by reacting with 🆘 or by replying to it and mentioning the bot, the bot reads that message's text and asks the reporter for a reason by DM. The reported text, the reason and a link to the message are posted in a private moderator log channel in the server. None of this is saved in the bot's database.
-- **Member details**: user IDs, display names, roles and permissions. The bot uses them to check who may run moderator commands and to apply timeouts and roles.
-- **Reactions**: 🆘 for reports, ✅ and ❌ for ban votes, and ✅ to confirm clearing a member's points.
-- **Direct messages**: the bot DMs members when they are punished, released, or have points deducted, and reads the reporter's reply during a report.
+- **Message text, in two cases only.** The bot doesn't use the Message Content intent, so Discord only shows it the text of:
+  - a message someone reports with **Report message** (right-click → Apps);
+  - a message that mentions the bot, such as `@SentinelOne points @user`.
+
+  When a message is reported, its text, the reporter's reason (typed into a form) and a link to it are posted in a private moderator log channel in the server. None of this is saved in the bot's database.
+- **Member details**: user IDs, display names, roles and permissions, which Discord sends with each command. The bot uses them to check who may run moderator commands and to apply timeouts and roles.
+- **Reactions and buttons**: ✅ and ❌ votes on ban votes, and Confirm/Cancel buttons for clearing a member's points.
+- **Direct messages**: the bot DMs members when they are punished, released, or have points deducted. It doesn't receive DMs sent to it.
 
 ## Who can see the data
 
 - **Server moderators** see reports, punishments and releases in the log channel, and ban votes in a moderator channel.
-- **Server members** can see a member's warnings, mute points and recent punishments with `!points`. `!leaderboard` lists the members with the most points from the last 20 days.
+- **Server members** can see a member's warnings, mute points and recent punishments with `/points`. `/leaderboard` lists the members with the most points from the last 20 days.
 - **Service providers** process data only to run the bot: Discord, Render (hosting) and the bot's MongoDB database host.
 
 We don't share data with anyone else unless the law requires it.
 
 ## Logs
 
-The bot runs on Render, which keeps the bot's console logs for a limited time. These logs can include user IDs, display names, and the first 50 characters of a reported message or a report reason.
+The bot runs on Render, which keeps the bot's console logs for a limited time. These logs can include user IDs and, occasionally, usernames. They don't include message text.
 
 ## How long data is kept
 
-- **Punishments** count toward a member's points for 20 days. Expired entries are deleted from the record the next time that member's points are checked, for example by `!points` or a new `!punish`.
+- **Punishments** count toward a member's points for 20 days. Expired entries are deleted from the record the next time that member's points are checked, for example by `/points` or a new `/punish`.
 - **Advisory warnings** are kept until a third warning turns them into a mute point, or until a moderator clears them.
-- **Moderators** can wipe a member's points, warnings and punishments with `!clearpoints`, or remove points with `!deduct`. A basic record (server ID, user ID and a points total of zero) can remain afterwards until it is deleted on request.
+- **Moderators** can wipe a member's points, warnings and punishments with `/clearpoints`, or remove points with `/deduct`. A basic record (server ID, user ID and a points total of zero) can remain afterwards until it is deleted on request.
 - **Log channel messages** stay in Discord until server staff delete them. The server controls these, not the bot.
 - **Pending reports and scheduled unmutes** are held in memory only and are gone when the bot restarts.
 
